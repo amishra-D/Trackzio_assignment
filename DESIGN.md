@@ -2,6 +2,7 @@
 
 This document describes the architectural patterns, database schemas, validation schemas, security controls, handled edge cases, and engineering trade-offs of the **Adaptive E-Commerce Cart Engine**.
 
+---
 
 ## 1. Architectural Architecture & Folder Separation
 
@@ -13,10 +14,12 @@ The application is structured using a standard **MVC (Model-View-Controller)** p
 -   **Routes (`src/routes/`)**: Map REST endpoints to controllers and link respective validator middleware.
 -   **Utilities (`src/utils/`)**: Houses calculations and algorithms separate from API wrappers (e.g., the promotion campaign math engine).
 
-### Separation of App and Server
-The Express application definition (`src/app.js`) is decoupled from the TCP port listener connection script (`src/server.js`). This allows:
-1.  **Isolated API Testing**: Integration test modules can launch the Express app instance directly via `supertest` without binding to an actual port, avoiding "port in use" conflicts during parallel runs.
-2.  **Clean Graceful Shutdowns**: Process termination listeners (`SIGINT`, `SIGTERM`) inside `server.js` ensure ongoing transactions complete, close connection sockets, and disconnect DB drivers safely.
+### Server Initialization Entrypoint
+The entire application initialization, database connection startup, and TCP listener binding are colocated inside the core entrypoint `src/server.js`. The setup process:
+1.  **Environment Ingestion**: Loads environment parameters via `dotenv`.
+2.  **Middleware Injection**: Configures CORS middleware dynamically using `origin: true` reflection, standardizes incoming JSON payloads, registers cookie parser, and applies global IP rate limit constraints.
+3.  **Routing Mounting**: Hooks up router paths for auth, products, and carts.
+4.  **Database Bootstrapping**: Establishes database connection drivers via Mongoose before binding the Express application to its listening port.
 
 ---
 
